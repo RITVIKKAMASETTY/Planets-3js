@@ -1,0 +1,188 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Arial', sans-serif;
+  background: #0a0a0a;
+  color: white;
+  overflow-x: hidden;
+}
+
+#canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+}
+
+.dashboard {
+  position: relative;
+  z-index: 10;
+  min-height: 500vh;
+}
+
+.section {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.hero {
+  text-align: center;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 3rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hero h1 {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from { filter: drop-shadow(0 0 20px rgba(255, 107, 107, 0.5)); }
+  to { filter: drop-shadow(0 0 30px rgba(69, 183, 209, 0.8)); }
+}
+
+.planet-card {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  padding: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  max-width: 500px;
+  transform: translateX(-100px);
+  opacity: 0;
+  transition: all 0.6s ease;
+}
+
+.planet-card.visible {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.planet-card h2 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  color: #4ecdc4;
+}
+
+.planet-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.stat {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1rem;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #45b7d1;
+}
+
+.stat-label {
+  font-size: 0.9rem;
+  color: #ccc;
+  margin-top: 0.5rem;
+}
+
+.controls {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 100;
+  display: flex;
+  gap: 10px;
+}
+
+.control-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 25px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.control-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.scroll-indicator {
+  position: fixed;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 200px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  z-index: 100;
+}
+
+.scroll-progress {
+  width: 100%;
+  background: linear-gradient(to bottom, #ff6b6b, #4ecdc4);
+  transition: height 0.1s ease;
+  border-radius: 1px;
+}
+
+.planet-venus { border-left: 4px solid #ffa500; }
+.planet-earth { border-left: 4px solid #4169e1; }
+.planet-mars { border-left: 4px solid #cd5c5c; }
+.planet-jupiter { border-left: 4px solid #daa520; }
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .hero h1 {
+      font-size: 2.5rem;
+  }
+  
+  .hero {
+      padding: 2rem;
+  }
+  
+  .planet-card {
+      max-width: 90vw;
+      padding: 1.5rem;
+  }
+  
+  .planet-card h2 {
+      font-size: 2rem;
+  }
+  
+  .planet-stats {
+      grid-template-columns: 1fr;
+  }
+  
+  .controls {
+      top: 10px;
+      right: 10px;
+  }
+  
+  .control-btn {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+  }
+}

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planet Explorer Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --venus-color: #ff6b35;
+            --earth-color: #4a90e2;
+            --mars-color: #e74c3c;
+            --jupiter-color: #f39c12;
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+        
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+        
+        /* Enhanced Controls */
+        .controls {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            gap: 15px;
+        }
+        
+        .control-btn {
+            padding: 12px 24px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            border-radius: 25px;
+            cursor: pointer;
+            backdrop-filter: blur(20px);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            font-family: 'Orbitron', monospace;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .control-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .control-btn:hover::before {
+            left: 100%;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Enhanced Planet Navigation */
+        .planet-nav {
+            position: fixed;
+            top: 50%;
+            left: 30px;
+            transform: translateY(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .planet-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid var(--glass-border);
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            backdrop-filter: blur(15px);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            font-size: 14px;
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .planet-btn::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, transparent 50%, currentColor 50%);
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s ease;
+        }
+        
+        .planet-btn:hover::after {
+            opacity: 0.1;
+            transform: scale(1);
+        }
+        
+        .planet-btn:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 30px currentColor;
+        }
+        
+        .planet-btn.active {
+            transform: scale(1.3);
+            box-shadow: 0 0 40px currentColor;
+        }
+        
+        .planet-btn.venus { border-color: var(--venus-color); color: var(--venus-color); }
+        .planet-btn.earth { border-color: var(--earth-color); color: var(--earth-color); }
+        .planet-btn.mars { border-color: var(--mars-color); color: var(--mars-color); }
+        .planet-btn.jupiter { border-color: var(--jupiter-color); color: var(--jupiter-color); }
+        
+        /* Enhanced Scroll Indicator */
+        .scroll-indicator {
+            position: fixed;
+            right: 15px;
+            top: 50px;
+            bottom: 50px;
+            width: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        
+        .scroll-progress {
+            width: 100%;
+            background: linear-gradient(to bottom, var(--venus-color), var(--earth-color), var(--mars-color), var(--jupiter-color));
+            border-radius: 3px;
+            transition: height 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            height: 0%;
+            position: relative;
+        }
+        
+        .scroll-progress::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -2px;
+            width: 10px;
+            height: 10px;
+            background: var(--text-primary);
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+        }
+        
+        /* Dashboard Sections */
+        .dashboard {
+            position: relative;
+            z-index: 100;
+        }
+        
+        .section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+            position: relative;
+        }
+        
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.02) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        
+        /* Enhanced Hero Section */
+        .hero {
+            text-align: center;
+            max-width: 900px;
+            position: relative;
+        }
+        
+        .hero h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, var(--earth-color), var(--venus-color), var(--mars-color), var(--jupiter-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 200% 200%;
+            animation: gradientShift 8s ease-in-out infinite;
+            text-shadow: 0 0 50px rgba(74, 144, 226, 0.3);
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .hero p {
+            font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 1rem;
+        }
+        
+        .hero .subtitle {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.6);
+            font-style: italic;
+        }
+        
+        /* Enhanced Planet Cards */
+        .planet-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 4rem;
+            max-width: 700px;
+            width: 100%;
+            opacity: 0;
+            transform: translateX(-100px) rotateY(-10deg);
+            transition: all 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .planet-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, currentColor 0%, transparent 70%);
+            opacity: 0.03;
+            pointer-events: none;
+        }
+        
+        .planet-card.visible {
+            opacity: 1;
+            transform: translateX(0) rotateY(0);
+        }
+        
+        .planet-card h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        
+        .planet-card h2::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100px;
+            height: 3px;
+            background: currentColor;
+            border-radius: 2px;
+        }
+        
+        .planet-venus { color: var(--venus-color); }
+        .planet-earth { color: var(--earth-color); }
+        .planet-mars { color: var(--mars-color); }
+        .planet-jupiter { color: var(--jupiter-color); }
+        
+        .planet-card p {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            margin-bottom: 3rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+        
+        /* Enhanced Planet Stats */
+        .planet-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 2rem;
+        }
+        
+        .stat {
+            text-align: center;
+            padding: 2rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: currentColor;
+            transition: left 0.5s ease;
+        }
+        
+        .stat:hover::before {
+            left: 0;
+        }
+        
+        .stat:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            color: currentColor;
+        }
+        
+        .stat-label {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .controls {
+                top: 20px;
+                right: 20px;
+                gap: 10px;
+            }
+            
+            .control-btn {
+                padding: 10px 16px;
+                font-size: 0.9rem;
+            }
+            
+            .planet-nav {
+                left: 20px;
+                gap: 15px;
+            }
+            
+            .planet-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 12px;
+            }
+            
+            .planet-card {
+                padding: 2.5rem;
+                margin: 1rem;
+            }
+            
+            .planet-stats {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1.5rem;
+            }
+            
+            .stat {
+                padding: 1.5rem 1rem;
+            }
+            
+            .section {
+                padding: 2rem 1rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .planet-card {
+                padding: 2rem;
+            }
+            
+            .planet-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div class="controls">
+        <button class="control-btn" id="rotationBtn">⏸ Pause</button>
+        <button class="control-btn" id="resetBtn">🔄 Reset</button>
+    </div>
+    
+    <div class="planet-nav">
+        <button class="planet-btn venus active" data-planet="0" title="Venus">V</button>
+        <button class="planet-btn earth" data-planet="1" title="Earth">E</button>
+        <button class="planet-btn mars" data-planet="2" title="Mars">M</button>
+        <button class="planet-btn jupiter" data-planet="3" title="Jupiter">J</button>
+    </div>
+    
+    <div class="scroll-indicator">
+        <div class="scroll-progress" id="scrollProgress"></div>
+    </div>
+    
+    <div class="dashboard">
+        <section class="section">
+            <div class="hero">
+                <h1>Planet Explorer</h1>
+                <p>Embark on an interplanetary journey through our solar system's most fascinating worlds</p>
+                <p class="subtitle">Scroll to navigate • Click planets to explore • Experience the cosmos</p>
+            </div>
+        </section>
+        
+        <section class="section" data-planet="0">
+            <div class="planet-card planet-venus">
+                <h2>Venus</h2>
+                <p>The Morning Star, Venus is Earth's twisted twin—a hellish world where sulfuric acid rain falls from dense clouds and surface temperatures exceed 460°C. Despite being shrouded in mystery, Venus teaches us about runaway greenhouse effects and planetary evolution.</p>
+                <div class="planet-stats">
+                    <div class="stat">
+                        <div class="stat-value">464°C</div>
+                        <div class="stat-label">Surface Temp</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">243d</div>
+                        <div class="stat-label">Day Length</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">0.95</div>
+                        <div class="stat-label">Earth Masses</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">92 bar</div>
+                        <div class="stat-label">Atmosphere</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section class="section" data-planet="1">
+            <div class="planet-card planet-earth">
+                <h2>Earth</h2>
+                <p>Our pale blue dot—the only known oasis of life in the cosmos. With its perfect orbital distance, protective magnetosphere, and dynamic atmosphere, Earth maintains liquid oceans and supports millions of species across diverse ecosystems from polar ice caps to tropical rainforests.</p>
+                <div class="planet-stats">
+                    <div class="stat">
+                        <div class="stat-value">15°C</div>
+                        <div class="stat-label">Average Temp</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">24h</div>
+                        <div class="stat-label">Day Length</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">1.00</div>
+                        <div class="stat-label">Earth Masses</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">71%</div>
+                        <div class="stat-label">Water Surface</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section class="section" data-planet="2">
+            <div class="planet-card planet-mars">
+                <h2>Mars</h2>
+                <p>The Red Planet beckons as humanity's next frontier. Once flowing with rivers and lakes, Mars now harbors ice at its poles and possibly underground. Home to Olympus Mons—the largest volcano in the solar system—and vast canyon systems that dwarf the Grand Canyon.</p>
+                <div class="planet-stats">
+                    <div class="stat">
+                        <div class="stat-value">-80°C</div>
+                        <div class="stat-label">Average Temp</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">24.6h</div>
+                        <div class="stat-label">Day Length</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">0.11</div>
+                        <div class="stat-label">Earth Masses</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">2</div>
+                        <div class="stat-label">Moons</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section class="section" data-planet="3">
+            <div class="planet-card planet-jupiter">
+                <h2>Jupiter</h2>
+                <p>The King of Planets—a gas giant so massive it could contain all other planets combined. Jupiter's Great Red Spot is a storm three times Earth's size that has raged for centuries. Its powerful magnetosphere and diverse family of 95+ moons make it a mini solar system unto itself.</p>
+                <div class="planet-stats">
+                    <div class="stat">
+                        <div class="stat-value">-110°C</div>
+                        <div class="stat-label">Cloud Temp</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">9.9h</div>
+                        <div class="stat-label">Day Length</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">318</div>
+                        <div class="stat-label">Earth Masses</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">95+</div>
+                        <div class="stat-label">Moons</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
